@@ -66,23 +66,7 @@ class Rpc:
                 % (self.proxy_host, self.proxy_port, self.proxy_type)
             )
 
-    def get_proxy_url(self):  # pragma: no cover
-        if not self.proxy_host:
-            return None
-        auth = ""
-        if self.proxy_user:
-            auth = "%s:%s@" % (self.proxy_user, self.proxy_pass)
-        url = (
-            self.proxy_type
-            + "://"
-            + auth
-            + ("%s:%d" % (self.proxy_host, self.proxy_port))
-        )
-        return url
 
-    def get_request_id(self):
-        self._request_id += 1
-        return self._request_id
 
     def connect(self):
         pass
@@ -90,33 +74,6 @@ class Rpc:
     def disconnect(self):
         pass
 
-    def parse_response(self, query, log_on_debug=True):
-        ret = {}
-        if isinstance(query, dict):
-            ret = query
-        else:
-            try:
-                ret = json.loads(query, strict=False)
-            except ValueError:  # pragma: no cover  pragma: no branch
-                raise ValueError("Client returned invalid format. Expected JSON!")
-
-        # log_on_debug allows to disable logging here even if debug logging is configured
-        if log_on_debug:
-            log.debug(json.dumps(query))
-
-        if "error" in ret:  # pragma: no cover
-            if "detail" in ret["error"]:
-                raise RPCError(ret["error"]["detail"])
-            else:
-                if ret["error"]["message"] == "Execution error":
-                    text = ret["error"]["data"]["stack"][0]["format"]
-                    data = ret["error"]["data"]["stack"][0]["data"]
-                    text = text.replace("${", "{")
-                    raise RPCError(text.format(**data))
-                else:
-                    raise RPCError(ret["error"]["message"])
-        else:
-            return ret["result"]
 
     def rpcexec(*args, **kwargs):
         raise Exception("Do not use RPC class directly, but Http or Websocket")
@@ -124,33 +81,5 @@ class Rpc:
     def __getattr__(self, name):
         """Map all methods to RPC calls and pass through the arguments"""
 
-        def method(*args, **kwargs):
-
-            # Sepcify the api to talk to
-            if "api_id" not in kwargs:  # pragma: no cover
-                if "api" in kwargs:
-                    if kwargs["api"] in self.api_id and self.api_id[kwargs["api"]]:
-                        api_id = self.api_id[kwargs["api"]]
-                    else:
-                        api_id = kwargs["api"]
-                else:
-                    api_id = 0
-            else:  # pragma: no cover
-                api_id = kwargs["api_id"]
-
-            # let's be able to define the num_retries per query
-            self.num_retries = kwargs.get("num_retries", self.num_retries)
-
-            query = {
-                "method": "call",
-                "params": [api_id, name, list(args)],
-                "jsonrpc": "2.0",
-                "id": self.get_request_id(),
-            }
-            log.debug(json.dumps(query))
-            response = self.rpcexec(query)
-            log.debug(json.dumps(response))
-            message = self.parse_response(response)
-            return message
 
         return method

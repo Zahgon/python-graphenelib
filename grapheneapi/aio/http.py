@@ -28,7 +28,4 @@ class Http(Rpc):
         :param dict payload: json-rpc request in format:
             {"jsonrpc": "2.0", "method": "call", "params": "[x, y, z]", "id": 1}
         """
-        async with self.session.post(self.url, json=payload) as response:
-            response_text = await response.text()
-
-        return response_text
+        pass

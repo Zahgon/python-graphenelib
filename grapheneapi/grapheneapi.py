@@ -81,38 +81,10 @@ class GrapheneAPI(object):
 
             info -> grapheneapi.info()
         """
-        try:
-            response = requests.post(
-                "http://{}:{}/rpc".format(self.host, self.port),
-                data=json.dumps(payload, ensure_ascii=False).encode("utf8"),
-                headers=self.headers,
-                auth=(self.username, self.password),
-            )
-            if response.status_code == 401:
-                raise UnauthorizedError
-            ret = json.loads(response.text)
-            if "error" in ret:
-                if "detail" in ret["error"]:
-                    raise RPCError(ret["error"]["detail"])
-                else:
-                    raise RPCError(ret["error"]["message"])
-        except requests.exceptions.RequestException:
-            raise RPCConnection("Error connecting to Client!")
-        except UnauthorizedError:
-            raise UnauthorizedError("Invalid login credentials!")
-        except ValueError:
-            raise ValueError("Client returned invalid format. Expected JSON!")
-        except RPCError as err:
-            raise err
-        else:
-            return ret["result"]
+        pass
 
     def __getattr__(self, name):
         """Map all methods to RPC calls and pass through the arguments"""
 
-        def method(*args):
-            query = {"method": name, "params": args, "jsonrpc": "2.0", "id": 0}
-            r = self.rpcexec(query)
-            return r
 
         return method

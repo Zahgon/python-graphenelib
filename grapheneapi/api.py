@@ -47,32 +47,11 @@ class Api:
             self._network = self.get_network()
 
     # Get chain parameters
-    @property
-    def chain_params(self):
-        if self._network is None:
-            self._network = self.get_network()
-        return self._network
 
     def get_network(self):
         return self.get_chain_properties()
 
-    def updated_connection(self):
-        if self.url[:2] == "ws":
-            return Websocket(self.url, **self._kwargs)
-        elif self.url[:4] == "http":
-            return Http(self.url, **self._kwargs)
-        else:
-            raise ValueError("Only support http(s) and ws(s) connections!")
 
-    @property
-    def connection(self):
-        if self._active_url != self.url:
-            log.debug(
-                "Updating connection from {} to {}".format(self._active_url, self.url)
-            )
-            self._active_connection = self.updated_connection()
-            self._active_url = self.url
-        return self._active_connection
 
     def connect(self):
         try:
@@ -119,9 +98,7 @@ class Api:
 
     def reset_counter(self):
         """reset the failed connection counters"""
-        self._cnt_retries = 0
-        for i in self._url_counter:
-            self._url_counter[i] = 0
+        pass
 
     def error_url(self):  # pragma: no cover
         if self.url in self._url_counter:
@@ -153,7 +130,7 @@ class Api:
                 api_id=1)
 
         """
-        return self.connection.api_id
+        pass
 
     def register_apis(self):  # pragma: no cover
         """This method is called right after connection and has previously
@@ -169,40 +146,5 @@ class Api:
         Connection-related errors catched here and handled.
         """
 
-        def func(*args, **kwargs):
-            while True:
-                try:
-                    # RPC method called on actual Websocket or Http class
-                    func = self.connection.__getattr__(name)
-                    r = func(*args, **kwargs)
-                    self.reset_counter()
-                    break
-                except KeyboardInterrupt:  # pragma: no cover
-                    raise
-                except RPCError as e:  # pragma: no cover
-                    """When the backend actual returns an error"""
-                    self.post_process_exception(e)
-                    # the above line should raise. Let's be sure to at least
-                    # break
-                    break  # pragma: no cover
-                except IOError:  # pragma: no cover
-                    import traceback
-
-                    log.debug(traceback.format_exc())
-                    log.warning("Connection was closed remotely.")
-                    log.warning("Reconnecting ...")
-                    self.error_url()
-                    self.next()
-                except Exception as e:  # pragma: no cover
-                    """When something fails talking to the backend"""
-                    import traceback
-
-                    log.debug(traceback.format_exc())
-                    log.warning(str(e))
-                    log.warning("Reconnecting ...")
-                    self.error_url()
-                    self.next()
-
-            return r
 
         return func

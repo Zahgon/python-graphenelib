@@ -101,17 +101,7 @@ class Websocket(Rpc):
 
         :param int request_id: request id to get response to
         """
-        response = None
-        while not response:
-            if self._parser_terminated:
-                break
-            # Reset event state
-            self._event.clear()
-            # Lock until response ready
-            await self._event.wait()
-            log.debug("looking for response id {}".format(request_id))
-            response = self._messages.pop(request_id, None)
-        return response
+        pass
 
     async def rpcexec(self, payload):
         """Execute a RPC call
@@ -119,13 +109,4 @@ class Websocket(Rpc):
         :param dict payload: json-rpc request in format:
             {"jsonrpc": "2.0", "method": "call", "params": "[x, y, z]", "id": 1}
         """
-        if not self.ws:
-            await self.connect()
-
-        request_id = payload["id"]
-        request_json = json.dumps(payload)
-
-        await self.ws.send(request_json)
-        response = await self.get_response_by_id(request_id)
-
-        return response
+        pass

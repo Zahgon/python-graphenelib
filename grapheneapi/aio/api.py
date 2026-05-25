@@ -16,17 +16,7 @@ class Api(SyncApi):
         super().__init__(connect=False, *args, **kwargs)
         self._chain_props = None
 
-    def updated_connection(self):
-        if self.url[:2] == "ws":
-            return Websocket(self.url, **self._kwargs)
-        elif self.url[:4] == "http":
-            return Http(self.url, **self._kwargs)
-        else:
-            raise ValueError("Only support http(s) and ws(s) connections!")
 
-    @property
-    def chain_params(self):
-        return self.get_network()
 
     def get_network(self):
         return self._chain_props
@@ -35,8 +25,6 @@ class Api(SyncApi):
         """Cache chain properties to prevent turning lots of methods into async"""
         self._chain_props = await self.get_chain_properties()
 
-    def get_cached_chain_properties(self):
-        return self._chain_props
 
     async def connect(self):
         try:
@@ -91,39 +79,5 @@ class Api(SyncApi):
         return url
 
     def __getattr__(self, name):
-        async def func(*args, **kwargs):
-            while True:
-                try:
-                    func = self.connection.__getattr__(name)
-                    r = await func(*args, **kwargs)
-                    self.reset_counter()
-                    break
-                except KeyboardInterrupt:  # pragma: no cover
-                    raise
-                except RPCError as e:  # pragma: no cover
-                    """When the backend actual returns an error"""
-                    self.post_process_exception(e)
-                    # the above line should raise. Let's be sure to at least
-                    # break
-                    break  # pragma: no cover
-                except IOError:  # pragma: no cover
-                    import traceback
-
-                    log.debug(traceback.format_exc())
-                    log.warning("Connection was closed remotely.")
-                    log.warning("Reconnecting ...")
-                    self.error_url()
-                    self.next()
-                except Exception as e:  # pragma: no cover
-                    """When something fails talking to the backend"""
-                    import traceback
-
-                    log.debug(traceback.format_exc())
-                    log.warning(str(e))
-                    log.warning("Reconnecting ...")
-                    self.error_url()
-                    self.next()
-
-            return r
 
         return func

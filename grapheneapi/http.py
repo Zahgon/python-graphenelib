@@ -17,19 +17,10 @@ class Http(Rpc):
 
         self.__request_session = None
 
-    def proxies(self):  # pragma: no cover
-        proxy_url = self.get_proxy_url()
-        if proxy_url is None:
-            return {}
-        return {"http": proxy_url, "https": proxy_url}
 
     def get_request_session(self) -> requests.Session:
         """Store current HTTP session"""
-        if self.__request_session is None:
-            self.__request_session = requests.Session()
-            self.__request_session.proxies.update(self.proxies())
-
-        return self.__request_session
+        pass
 
     def rpcexec(self, payload, retry=None):
         """Execute a call by sending the payload
@@ -40,16 +31,4 @@ class Http(Rpc):
         :raises HttpInvalidStatusCode: if the server returns a status code
             that is not 200
         """
-        try:
-            query = self.get_request_session().post(self.url, json=payload)
-        except requests.exceptions.ConnectionError as e:
-            if not retry:
-                raise e
-            self.__request_session = None
-            return self.rpcexec(payload, retry=False)
-        if query.status_code != 200:  # pragma: no cover
-            raise HttpInvalidStatusCode(
-                "Status code returned: {}".format(query.status_code)
-            )
-
-        return query.text
+        pass
